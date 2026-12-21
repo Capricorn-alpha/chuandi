@@ -1,13 +1,13 @@
 using UnityEngine;
 
-public class RetreatAfterAttackState : State<EnemyController>
+public class RetreatAfterAttackState : State<RobotController>
 {
     [SerializeField] float backwardsSpeed = 1.5f;
     [SerializeField] float distanceToRetreat = 3f;
 
-    EnemyController enemy;
+    RobotController enemy;
 
-    public override void Enter(EnemyController owner)
+    public override void Enter(RobotController owner)
     {
         enemy = owner;
     }
@@ -16,7 +16,7 @@ public class RetreatAfterAttackState : State<EnemyController>
     {
         if(Vector3.Distance(enemy.transform.position, enemy.Target.transform.position) >= distanceToRetreat)
         {
-            enemy.ChangeState(EnemyState.CombatMovement);
+            enemy.ChangeState(RobotState.CombatMovement);
             return;
         }
 

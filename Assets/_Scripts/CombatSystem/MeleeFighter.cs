@@ -134,13 +134,13 @@ public class MeleeFighter : MonoBehaviour
         InAction = false;
     }
 
-    public IEnumerator PerformCounterAttack(EnemyController opponent)
+    public IEnumerator PerformCounterAttack(RobotController opponent)
     {
         InAction = true;
 
         InCounter = true;
         opponent.Fighter.InCounter = true;
-        opponent.ChangeState(EnemyState.Dead);
+        opponent.ChangeState(RobotState.Dead);
 
         var dispVec = opponent.transform.position - transform.position;
         dispVec.y = 0;

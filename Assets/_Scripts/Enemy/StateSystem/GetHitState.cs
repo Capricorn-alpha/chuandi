@@ -1,13 +1,13 @@
 using UnityEngine;
 using System.Collections;
 
-public class GetHitState : State<EnemyController>
+public class GetHitState : State<RobotController>
 {
     [SerializeField] float stunTime = 0.5f;
 
-    EnemyController enemy;
+    RobotController enemy;
 
-    public override void Enter(EnemyController owner)
+    public override void Enter(RobotController owner)
     {
         enemy = owner;
         enemy.Fighter.OnHitEnd += () => StartCoroutine(GoToCombatMovement());
@@ -16,6 +16,6 @@ public class GetHitState : State<EnemyController>
     IEnumerator GoToCombatMovement()
     {
         yield return new WaitForSeconds(stunTime);
-        enemy.ChangeState(EnemyState.CombatMovement);
+        enemy.ChangeState(RobotState.CombatMovement);
     }
 }

@@ -33,7 +33,7 @@ public class CameraController : MonoBehaviour
 
         if (!isAltHeld)
         {
-            rotationX += Input.GetAxis("Mouse Y") * rotationSpeed;
+            rotationX -= Input.GetAxis("Mouse Y") * rotationSpeed;
             rotationX = Mathf.Clamp(rotationX, minVerticalAngle, maxVerticalAngle);
 
             rotationY += Input.GetAxis("Mouse X") * rotationSpeed;

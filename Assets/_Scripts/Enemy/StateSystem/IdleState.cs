@@ -1,9 +1,9 @@
 using UnityEngine;
 
-public class IdleState : State<EnemyController>
+public class IdleState : State<RobotController>
 {
-    EnemyController enemy;
-    public override void Enter(EnemyController owner)
+    RobotController enemy;
+    public override void Enter(RobotController owner)
     {
         enemy = owner;
 
@@ -20,7 +20,7 @@ public class IdleState : State<EnemyController>
             if (angle <= enemy.Fov/2)
             {
                 enemy.Target = target;
-                enemy.ChangeState(EnemyState.CombatMovement);
+                enemy.ChangeState(RobotState.CombatMovement);
                 break;
             }
         }
@@ -29,7 +29,7 @@ public class IdleState : State<EnemyController>
 
         if(enemy.Target != null)
         {
-            enemy.ChangeState(EnemyState.CombatMovement);
+            enemy.ChangeState(RobotState.CombatMovement);
         }
     }
 

@@ -1,0 +1,9 @@
+Cormorant Garamond Lining
+Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
+Modified version of Cormorant Garamond (no Reserved Font Name): the digits 0-9 are mapped to the font's own
+lining figures (the glyphs its "lnum" feature uses), so TextMeshPro, which cannot switch OpenType features, shows
+lining digits. Nothing else is changed. Used by the promotion scroll (Tools/UI/Build Promotion Scroll).
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The full license text is available with a FAQ at: https://openfontlicense.org

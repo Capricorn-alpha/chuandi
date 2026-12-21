@@ -3,14 +3,14 @@ using System.Collections;
 using UnityEngine;
 using System.Collections.Generic;
 
-public class AttackState : State<EnemyController>
+public class AttackState : State<RobotController>
 {
     [SerializeField] float attackDistance = 2f;
 
     bool isAttacking;
 
-    EnemyController enemy;
-    public override void Enter(EnemyController owner)
+    RobotController enemy;
+    public override void Enter(RobotController owner)
     {
         enemy = owner;
 
@@ -46,9 +46,9 @@ public class AttackState : State<EnemyController>
         enemy.Animator.applyRootMotion = false;
         isAttacking = false;
 
-        if (enemy.IsInState(EnemyState.Attack))
+        if (enemy.IsInState(RobotState.Attack))
         {
-            enemy.ChangeState(EnemyState.RetreatAfterAttack);
+            enemy.ChangeState(RobotState.RetreatAfterAttack);
         }
     }
 

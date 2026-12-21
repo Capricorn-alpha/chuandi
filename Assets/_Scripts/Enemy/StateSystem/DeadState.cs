@@ -1,8 +1,8 @@
 using UnityEngine;
 
-public class DeadState : State<EnemyController>
+public class DeadState : State<RobotController>
 {
-    public override void Enter(EnemyController owner)
+    public override void Enter(RobotController owner)
     {
         owner.VisionSensor.gameObject.SetActive(false);
         EnemyManager.i.RemoveEnemyInRange(owner);

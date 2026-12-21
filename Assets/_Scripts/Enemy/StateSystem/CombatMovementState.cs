@@ -2,7 +2,7 @@ using UnityEngine;
 
 public enum AICombatStates { Idle, Chase, Circling}
 
-public class CombatMovementState : State<EnemyController>
+public class CombatMovementState : State<RobotController>
 {
     [SerializeField] float circlingSpeed = 20f;
     [SerializeField] float distanceToStand = 3f;
@@ -16,8 +16,8 @@ public class CombatMovementState : State<EnemyController>
 
     AICombatStates state;
 
-    EnemyController enemy;
-    public override void Enter(EnemyController owner)
+    RobotController enemy;
+    public override void Enter(RobotController owner)
     {
         enemy = owner;
 
@@ -34,7 +34,7 @@ public class CombatMovementState : State<EnemyController>
             enemy.Target = enemy.FindTarget();
             if(enemy.Target == null)
             {
-                enemy.ChangeState(EnemyState.Idle);
+                enemy.ChangeState(RobotState.Idle);
                 return;
             }
         }

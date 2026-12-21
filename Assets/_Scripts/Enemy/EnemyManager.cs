@@ -5,17 +5,17 @@ using System.Linq;
 public class EnemyManager : MonoBehaviour
 {
     [SerializeField] Vector2 timeRangeBetweenAttacks = new Vector2(1, 4);
-    [SerializeField] CombatController player;
+    CombatController player => RobotController.Player.Combat;
     public static EnemyManager i { get; private set; }
     private void Awake()
     {
         i = this;
     }
 
-    public List<EnemyController> enemiesInRange = new List<EnemyController>();
+    public List<RobotController> enemiesInRange = new List<RobotController>();
     float notAttackingTimer = 2f;
 
-    public void AddEnemyInRange(EnemyController enemy)
+    public void AddEnemyInRange(RobotController enemy)
     {
         if (!enemiesInRange.Contains(enemy))
         {
@@ -25,7 +25,7 @@ public class EnemyManager : MonoBehaviour
 
     float timer = 0f;
 
-    public void RemoveEnemyInRange(EnemyController enemy)
+    public void RemoveEnemyInRange(RobotController enemy)
     {
         enemiesInRange.Remove(enemy);
 
@@ -42,7 +42,7 @@ public class EnemyManager : MonoBehaviour
     {
         if (enemiesInRange.Count == 0) return;
 
-        if (!enemiesInRange.Any(e => e.IsInState(EnemyState.Attack)))
+        if (!enemiesInRange.Any(e => e.IsInState(RobotState.Attack)))
         {
             if(notAttackingTimer > 0)
                 notAttackingTimer -= Time.deltaTime;
@@ -53,7 +53,7 @@ public class EnemyManager : MonoBehaviour
 
                 if(attackingEnemy != null)
                 {
-                    attackingEnemy.ChangeState(EnemyState.Attack);
+                    attackingEnemy.ChangeState(RobotState.Attack);
                     notAttackingTimer = Random.Range(timeRangeBetweenAttacks.x, timeRangeBetweenAttacks.y);
                 }
             }
@@ -77,22 +77,22 @@ public class EnemyManager : MonoBehaviour
         timer += Time.deltaTime;
     }
 
-    EnemyController SelectEnemyForAttack()
+    RobotController SelectEnemyForAttack()
     {
-        return enemiesInRange.OrderByDescending(e => e.CombatMovementTimer).FirstOrDefault(e => e.Target != null && e.IsInState(EnemyState.CombatMovement));
+        return enemiesInRange.OrderByDescending(e => e.CombatMovementTimer).FirstOrDefault(e => e.Target != null && e.IsInState(RobotState.CombatMovement));
     }
 
-    public EnemyController GetAttackingEnemy()
+    public RobotController GetAttackingEnemy()
     {
-        return enemiesInRange.FirstOrDefault(e => e.IsInState(EnemyState.Attack));
+        return enemiesInRange.FirstOrDefault(e => e.IsInState(RobotState.Attack));
     }
 
-    public EnemyController GetCloseEnemyToPlayer()
+    public RobotController GetCloseEnemyToPlayer()
     {
         var targetingDir = player.GetTargetingDir();
 
         float minDistance = Mathf.Infinity;
-        EnemyController closetEnemy = null;
+        RobotController closetEnemy = null;
 
         foreach (var enemy in enemiesInRange)
         {

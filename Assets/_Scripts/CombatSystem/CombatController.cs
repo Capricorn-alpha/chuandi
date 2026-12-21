@@ -2,8 +2,8 @@ using UnityEngine;
 
 public class CombatController : MonoBehaviour
 {
-    EnemyController targetEnemy;
-    public EnemyController TargetEnemy
+    RobotController targetEnemy;
+    public RobotController TargetEnemy
     {
         get => targetEnemy;
         set
@@ -38,16 +38,20 @@ public class CombatController : MonoBehaviour
     MeleeFighter meleeFighter;
     Animator animator;
     CameraController cam;
+    RobotController robot;
 
     private void Awake()
     {
         meleeFighter = GetComponent<MeleeFighter>();
         animator = GetComponent<Animator>();
         cam = Camera.main.GetComponent<CameraController>();
+        robot = GetComponent<RobotController>();
     }
 
     private void Update()
     {
+        if (!robot.IsPlayer || !robot.InputEnabled) return;
+
         if (Input.GetButtonDown("Attack"))
         {
             var enemy = EnemyManager.i.GetAttackingEnemy();

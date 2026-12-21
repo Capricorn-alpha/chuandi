@@ -1012,10 +1012,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 3423800475795990094}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 517801f79b0fc114286446e9c640ee14, type: 3}
+  m_Script: {fileID: 11500000, guid: 78b3d6010a37f9940957f7702dd8b63b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyController
-  <Fov>k__BackingField: 180
+  m_EditorClassIdentifier: Assembly-CSharp::RobotController
+  robotData: {fileID: 11400000, guid: f62489a34ac3b234a9111d1a4be05a7c, type: 2}
+  startAsPlayer: 0
+  groundCheckRadius: 0.2
+  groundCheckOffset: {x: 0, y: 0.1, z: 0.07}
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 64
 --- !u!114 &6244075662039661006
 MonoBehaviour:
   m_ObjectHideFlags: 0
