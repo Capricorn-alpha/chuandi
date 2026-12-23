@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4303628284064850414}
   - component: {fileID: 4505460651496302795}
   - component: {fileID: 493514277880749242}
+  - component: {fileID: 8682226618636998283}
   m_Layer: 5
   m_Name: HackCell
   m_TagString: Untagged
@@ -85,6 +86,26 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8682226618636998283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1542720358493756889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f7bb50ad8665044989af57d4f2a535e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HackCellUI
+  fill: {fileID: 4277950475198919433}
+  icon: {fileID: 680329483746154081}
+  icons:
+  - {fileID: 0}
+  - {fileID: 21300000, guid: 68c0849c4abe35c4daebcee93b0abebb, type: 3}
+  - {fileID: 21300000, guid: cc52c8d2c859d6340817889bea356050, type: 3}
+  - {fileID: 21300000, guid: e4e3d729d806bdb4d9c2a0cf94893c5c, type: 3}
+  - {fileID: 21300000, guid: 5d3b10d55dfe7cd45b86e218cbd05509, type: 3}
 --- !u!1 &1762079194945804183
 GameObject:
   m_ObjectHideFlags: 0

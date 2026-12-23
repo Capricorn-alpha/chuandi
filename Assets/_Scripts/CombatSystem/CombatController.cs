@@ -83,8 +83,6 @@ public class CombatController : MonoBehaviour
 
     public Vector3 GetTargetingDir()
     {
-        var vecFromCam = transform.position - cam.transform.position;
-        vecFromCam.y = 0f;
-        return vecFromCam.normalized;
+        return cam.PlanarRotation * Vector3.forward;
     }
 }

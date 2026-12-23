@@ -16,7 +16,8 @@ MonoBehaviour:
   <RotationSpeed>k__BackingField: 500
   <Fov>k__BackingField: 180
   <Hackable>k__BackingField: 1
-  <MatrixSizeRange>k__BackingField: {x: 3, y: 5}
-  <BlockedRange>k__BackingField: {x: 1, y: 3}
-  <ErrorNodes>k__BackingField: 1
   <TimeLimit>k__BackingField: 8
+  <Puzzles>k__BackingField:
+  - {fileID: 11400000, guid: 73129f6456879834ab63374755d60ef8, type: 2}
+  - {fileID: 11400000, guid: c704b0e5349891c45aa9caf247784df4, type: 2}
+  - {fileID: 11400000, guid: 6426cf77791245d4abdbf3d906e81325, type: 2}

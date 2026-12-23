@@ -15,8 +15,18 @@ public class CameraController : MonoBehaviour
 
     [SerializeField] Vector2 framingOffset;
 
+    [Header("Hacking")]
+    [SerializeField] float scanDistance = 3f;
+    [SerializeField] Vector2 scanOffset = new Vector2(0.8f, 0.5f);
+    [SerializeField] float switchSpeed = 30f;
+
+    public bool CursorFree { get; set; }
+    public bool ScanZoom { get; private set; }
+
     float rotationX;
     float rotationY;
+    float zoom = 0f;
+    Vector3 switchOffset;
 
     private void Start()
     {
@@ -26,12 +36,12 @@ public class CameraController : MonoBehaviour
 
     private void Update()
     {
-        bool isAltHeld = Input.GetKey(KeyCode.LeftAlt);
+        bool isCursorFree = CursorFree || Input.GetKey(KeyCode.LeftAlt);
 
-        Cursor.visible = isAltHeld;
-        Cursor.lockState = isAltHeld ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = isCursorFree;
+        Cursor.lockState = isCursorFree ? CursorLockMode.None : CursorLockMode.Locked;
 
-        if (!isAltHeld)
+        if (!isCursorFree)
         {
             rotationX -= Input.GetAxis("Mouse Y") * rotationSpeed;
             rotationX = Mathf.Clamp(rotationX, minVerticalAngle, maxVerticalAngle);
@@ -39,12 +49,22 @@ public class CameraController : MonoBehaviour
             rotationY += Input.GetAxis("Mouse X") * rotationSpeed;
         }
 
+        zoom = Mathf.MoveTowards(zoom, ScanZoom ? 1f : 0f, 5f * Time.unscaledDeltaTime);
+        switchOffset = Vector3.MoveTowards(switchOffset, Vector3.zero, switchSpeed * Time.unscaledDeltaTime);
+
         var targetRotation = Quaternion.Euler(rotationX, rotationY, 0);
 
-        var focusPosition = followTarget.position + new Vector3(framingOffset.x, framingOffset.y);
+        //偏移要跟着镜头一起转，不然转身之后就不在右肩了
+        var focusPosition = followTarget.position + switchOffset + PlanarRotation * framingOffset;
 
         transform.position = focusPosition - targetRotation * new Vector3(0, 0, distance);
         transform.rotation = targetRotation;
+    }
+
+    public void SetFollowTarget(Transform target)
+    {
+        switchOffset += followTarget.position - target.position;
+        followTarget = target;
     }
 
     public Quaternion PlanarRotation => Quaternion.Euler(0, rotationY, 0);

@@ -19,6 +19,7 @@ public class HackScanner : MonoBehaviour
     {
         Visible.Clear();
         Candidate = null;
+        refreshTimer = 0f;
     }
 
     public void Tick(Camera cam)
@@ -29,6 +30,8 @@ public class HackScanner : MonoBehaviour
             refreshTimer = 0.1f;
             Refresh(cam);
         }
+
+        Candidate = FindCandidate(cam);
     }
 
     void Refresh(Camera cam)
@@ -41,7 +44,11 @@ public class HackScanner : MonoBehaviour
         {
             if(!robot.CanBeHacked) continue;
 
-            if (Vector3.Distance(robot.transform.position, player.transform.position) > scanRadius) continue;
+            if(Vector3.Distance(robot.transform.position, player.transform.position) > scanRadius) continue;
+
+            //隔着墙就扫描不到可骇入的机器人
+            if(Physics.Linecast(player.ChestPosition, robot.ChestPosition, obstacleMask))
+                continue;
 
             Visible.Add(robot);
         }
@@ -53,7 +60,7 @@ public class HackScanner : MonoBehaviour
         float closestAngle = selectAngle;
         foreach (var robot in Visible)
         {
-            Vector3 dirToRobot = (robot.transform.position - cam.transform.position).normalized;
+            Vector3 dirToRobot = (robot.ChestPosition - cam.transform.position).normalized;
             float angle = Vector3.Angle(cam.transform.forward, dirToRobot);
             if (angle < closestAngle)
             {
