@@ -293,6 +293,7 @@ public class RobotController : MonoBehaviour
         targetRotation = transform.rotation;
 
         SetFaction(true);
+        cameraController.SetFollowTarget(transform);
     }
 
     void Shutdown()

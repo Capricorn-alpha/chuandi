@@ -60,6 +60,8 @@ public class HackScanner : MonoBehaviour
         float closestAngle = selectAngle;
         foreach (var robot in Visible)
         {
+            if (robot == null || robot.HackOnCooldown) continue;
+
             Vector3 dirToRobot = (robot.ChestPosition - cam.transform.position).normalized;
             float angle = Vector3.Angle(cam.transform.forward, dirToRobot);
             if (angle < closestAngle)
