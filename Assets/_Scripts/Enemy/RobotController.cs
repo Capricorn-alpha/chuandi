@@ -50,7 +50,7 @@ public class RobotController : MonoBehaviour
     // 玩家离开之后机器人后就自动关机
     public bool IsShutDown { get; private set; }
 
-    // 扫描和破解的时候关掉鼠标左键的攻击输入，避免误操作
+    // 扫描和骇入的时候关掉鼠标左键的攻击输入，避免误操作
     public bool InputEnabled { get; set; } = true;
 
     bool isGrounded;
@@ -124,7 +124,7 @@ public class RobotController : MonoBehaviour
 
     private void Update()
     {
-        // 破解的时候有慢动作，所以冷却不能用deltaTime
+        // 骇入的时候有慢动作，所以冷却不能用deltaTime
         if (hackCooldownTimer > 0)
             hackCooldownTimer -= Time.unscaledDeltaTime;
 
@@ -345,7 +345,7 @@ public class RobotController : MonoBehaviour
             Target = current.Fighter;
     }
 
-    //破解部分
+    //骇入部分
     public bool CanBeHacked => robotData.Hackable && !IsPlayer && !IsInState(RobotState.Dead);
     public bool HackOnCooldown => hackCooldownTimer > 0;
 
