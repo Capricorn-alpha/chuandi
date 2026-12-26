@@ -100,7 +100,11 @@ public class EnemyManager : MonoBehaviour
             vecToEnemy.y = 0f;
 
             float angle = Vector3.Angle(targetingDir, vecToEnemy);
-            float distance = vecToEnemy.magnitude * Mathf.Sin(angle * Mathf.Deg2Rad);
+            float distance = vecToEnemy.magnitude;
+
+            //背后的敌人直接算距离，不然正后方的会比面前的还优先
+            if (angle < 90f)
+                distance *= Mathf.Sin(angle * Mathf.Deg2Rad);
 
             if(distance < minDistance)
             {

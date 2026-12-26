@@ -14,5 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AttackData
   <AnimName>k__BackingField: Strike
   <HitboxToUse>k__BackingField: 4
+  <Damage>k__BackingField: 20
   <ImpactStartTime>k__BackingField: 0.2
   <ImpactEndTime>k__BackingField: 0.33
+  <BulletPrefab>k__BackingField: {fileID: 0}

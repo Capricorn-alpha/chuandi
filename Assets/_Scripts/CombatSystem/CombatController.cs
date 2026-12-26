@@ -31,9 +31,25 @@ public class CombatController : MonoBehaviour
                 combatMode = false;
             }
 
-            animator.SetBool("combatMode", combatMode);
+            animator.SetBool("combatMode", combatMode || aimMode);
         }
     }
+
+    bool aimMode;
+    public bool AimMode
+    {
+        get => aimMode;
+        set
+        {
+            if (aimMode == value) return;
+
+            aimMode = value;
+            animator.SetBool("combatMode", combatMode || aimMode);
+        }
+    }
+
+    //准星指着的位置
+    public Vector3 AimPoint { get; private set; }
 
     MeleeFighter meleeFighter;
     Animator animator;
@@ -50,18 +66,33 @@ public class CombatController : MonoBehaviour
 
     private void Update()
     {
-        if (!robot.IsPlayer || !robot.InputEnabled) return;
+        if (!robot.IsPlayer || !robot.InputEnabled || meleeFighter.IsDead)
+        {
+            AimMode = false;
+            return;
+        }
+
+        //远程机器人按住右键瞄准，瞄准的时候才能开枪
+        if (meleeFighter.IsRanged)
+        {
+            AimMode = Input.GetMouseButton(1);
+
+            if (AimMode && Input.GetButtonDown("Attack"))
+                meleeFighter.TryToAttack();
+
+            return;
+        }
 
         if (Input.GetButtonDown("Attack"))
         {
             var enemy = EnemyManager.i.GetAttackingEnemy();
-            if (enemy != null && enemy.Fighter.IsCounterable && !meleeFighter.InAction)
+            if (meleeFighter.CanCounter(enemy))
             {
                 StartCoroutine(meleeFighter.PerformCounterAttack(enemy));
             }
             else 
             {
-                meleeFighter.TryToAttack();
+                meleeFighter.TryToAttack(TargetEnemy);
 
                 CombatMode = true;
             }
@@ -73,11 +104,31 @@ public class CombatController : MonoBehaviour
         }
     }
 
+    //等镜头移动完再算准星的位置
+    private void LateUpdate()
+    {
+        if (!robot.IsPlayer) return;
+
+        //从玩家前面开始检测
+        var camTransform = cam.transform;
+        var start = camTransform.position + camTransform.forward * Vector3.Distance(camTransform.position, robot.ChestPosition);
+
+        if (Physics.Raycast(start, camTransform.forward, out RaycastHit hit, 100f, LayerMask.GetMask("Obstacles", "Enemy"), QueryTriggerInteraction.Ignore))
+            AimPoint = hit.point;
+        else
+            AimPoint = start + camTransform.forward * 100f;
+    }
+
     private void OnAnimatorMove()
     {
-        if(!meleeFighter.InCounter)
-            transform.position += animator.deltaPosition;
-        
+        if(!meleeFighter.InCounter && !meleeFighter.IsNearTarget)
+        {
+            if (robot.CharacterController.enabled)
+                robot.CharacterController.Move(animator.deltaPosition);
+            else
+                transform.position += animator.deltaPosition;
+        }
+
         transform.rotation *= animator.deltaRotation;
     }
 

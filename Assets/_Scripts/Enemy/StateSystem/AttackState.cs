@@ -54,6 +54,11 @@ public class AttackState : State<RobotController>
 
     public override void Exit()
     {
+        //被反击打断的时候协程还没结束，不停掉的话下次就不会再攻击了
+        StopAllCoroutines();
+        isAttacking = false;
+        enemy.Animator.applyRootMotion = false;
+
         enemy.NavAgent.ResetPath();
     }
 }

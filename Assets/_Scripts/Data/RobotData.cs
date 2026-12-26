@@ -10,6 +10,9 @@ public class RobotData : ScriptableObject
     [field: SerializeField] public float RotationSpeed { get; private set; } = 500f;
     [field: SerializeField] public float Fov { get; private set; } = 180f;
 
+    [field: Header("Combat")]
+    [field: SerializeField] public float MaxHealth { get; private set; } = 100f;
+
     [field: Header("Hacking")]
     [field: SerializeField] public bool Hackable { get; private set; } = true;
     [field: SerializeField] public float TimeLimit { get; private set; } = 8f;

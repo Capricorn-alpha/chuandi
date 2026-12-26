@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.SceneManagement;
 
 public enum RobotState
 {
@@ -21,6 +23,7 @@ public class RobotController : MonoBehaviour
 
     [SerializeField] RobotData robotData;
     [SerializeField] bool startAsPlayer = false;
+    [SerializeField] float restartDelay = 2f;
 
     [SerializeField] float groundCheckRadius = 0.2f;
     [SerializeField] Vector3 groundCheckOffset;
@@ -100,6 +103,7 @@ public class RobotController : MonoBehaviour
     private void Start()
     {
         Fighter.OnHit += () => ChangeState(RobotState.GetHit);
+        Fighter.OnDeath += Die;
 
         if (IsPlayer)
             EnterPlayerControl();
@@ -109,8 +113,8 @@ public class RobotController : MonoBehaviour
 
     public void ChangeState(RobotState state)
     {
-        // 被玩家控制的和关机的都不走AI
-        if (IsPlayer || IsShutDown) return;
+        // 被玩家控制的和关机的都不走AI，死了也不能再切换状态
+        if (IsPlayer || IsShutDown || IsInState(RobotState.Dead)) return;
 
         StateMachine.ChangeState(stateDict[state]);
     }
@@ -136,12 +140,39 @@ public class RobotController : MonoBehaviour
             AIUpdate();
     }
 
+    void Die()
+    {
+        if (IsPlayer)
+        {
+            StartCoroutine(Restart());
+            return;
+        }
+
+        ChangeState(RobotState.Dead);
+
+        // 关机的身体不走状态机，所以碰撞在这里关
+        CharacterController.enabled = false;
+    }
+
+    // 玩家死了之后等一会重新开始关卡
+    IEnumerator Restart()
+    {
+        yield return new WaitForSecondsRealtime(restartDelay);
+
+        // 死之前已经骇入成功的话，还可以传递到新的身体里
+        if (IsPlayer)
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
     // 这部分的作用是原来PlayerController里的
     void PlayerUpdate()
     {
-        if (Fighter.InAction)
+        if (Fighter.InAction && !Fighter.IsShooting)
         {
             Animator.SetFloat("forwardSpeed", 0f);
+
+            //出招会转向敌人，打完不能再转回去
+            targetRotation = transform.rotation;
             return;
         }
 
@@ -166,14 +197,15 @@ public class RobotController : MonoBehaviour
 
         var velocity = moveDir * robotData.MoveSpeed;
 
-        if (Combat.CombatMode)
+        if (Combat.CombatMode || Combat.AimMode)
         {
             velocity /= 4f;
 
-            var targetVec = Combat.TargetEnemy.transform.position - transform.position;
+            //瞄准的时候面向镜头，锁定的时候面向敌人
+            var targetVec = Combat.AimMode ? Combat.GetTargetingDir() : Combat.TargetEnemy.transform.position - transform.position;
             targetVec.y = 0f;
 
-            if (moveAmount > 0)
+            if (moveAmount > 0 || Combat.AimMode)
             {
                 targetRotation = Quaternion.LookRotation(targetVec);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, robotData.RotationSpeed * Time.deltaTime);
@@ -346,7 +378,7 @@ public class RobotController : MonoBehaviour
     }
 
     //骇入部分
-    public bool CanBeHacked => robotData.Hackable && !IsPlayer && !IsInState(RobotState.Dead);
+    public bool CanBeHacked => robotData.Hackable && !IsPlayer && !Fighter.IsDead;
     public bool HackOnCooldown => hackCooldownTimer > 0;
 
     public Vector3 TagPosition => transform.position + Vector3.up * 2.2f;

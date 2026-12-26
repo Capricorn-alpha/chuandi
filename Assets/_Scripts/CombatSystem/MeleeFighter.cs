@@ -9,18 +9,39 @@ public class MeleeFighter : MonoBehaviour
 {
     [SerializeField] List<AttackData> attacks;
     [SerializeField] GameObject sword;
+    [SerializeField] Transform firePoint;
+
+    [Header("Target")]
+    [SerializeField] float attackDistance = 1.2f;
+    [SerializeField] float maxTargetDistance = 4f;
+    [SerializeField] float dashSpeed = 6f;
+
+    [Header("Counter")]
+    [SerializeField] float counterDistance = 2.5f;
+    [SerializeField] float counterDamage = 25f;
+    [SerializeField] float counterImpactTime = 0.3f;
 
     public event Action OnHit;
     public event Action OnHitEnd;
+    public event Action OnDeath;
+
+    public float Health { get; private set; }
+    public bool IsDead => Health <= 0;
 
     BoxCollider swordCollider;
     SphereCollider leftHandCollider, rightHandCollider, leftFootCollider, rightFootCollider;
 
     Animator animator;
+    RobotController robot;
+
+    //这一下要打的敌人，没有的话就原地出招
+    RobotController target;
 
     private void Awake()
     {
         animator = GetComponent<Animator>();
+        robot = GetComponent<RobotController>();
+        Health = robot.Class.MaxHealth;
     }
 
     private void Start()
@@ -43,8 +64,10 @@ public class MeleeFighter : MonoBehaviour
     int comboCount = 0;
     public bool InAction { get; private set; } = false;
     public bool InCounter { get; set; } = false;
-    public void TryToAttack()
+    public void TryToAttack(RobotController enemy = null)
     {
+        target = enemy;
+
         if (!InAction)
         {
             StartCoroutine(Attack());
@@ -60,10 +83,13 @@ public class MeleeFighter : MonoBehaviour
         InAction = true;
         AttackState = AttackStates.WindUp;
 
-        animator.CrossFade(attacks[comboCount].AnimName, 0.2f);
+        //开枪只用上半身的layer，这样可以边走边射
+        int layer = IsRanged ? 2 : 1;
+
+        animator.CrossFade(attacks[comboCount].AnimName, 0.2f, layer, 0f);
         yield return null;
 
-        var animState = animator.GetNextAnimatorStateInfo(1);
+        var animState = animator.GetNextAnimatorStateInfo(layer);
 
         float timer = 0f;
         while(timer <= animState.length) 
@@ -74,6 +100,8 @@ public class MeleeFighter : MonoBehaviour
             if (AttackState == AttackStates.WindUp)
             {
                 if (InCounter) break;
+
+                MoveToTarget();
 
                 if(normalizedTime >= attacks[comboCount].ImpactStartTime)
                 {
@@ -109,12 +137,57 @@ public class MeleeFighter : MonoBehaviour
         InAction = false;
     }
 
+    //起手的时候转向敌人，再调整到合适的攻击距离
+    void MoveToTarget()
+    {
+        if (target == null || target.Fighter.IsDead) return;
+
+        var dir = target.transform.position - transform.position;
+        dir.y = 0;
+
+        //太远了就不追
+        if (dir.magnitude > maxTargetDistance) return;
+
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), robot.Class.RotationSpeed * Time.deltaTime);
+
+        //离得远就冲过去，贴得太近就慢慢退开一点
+        float distance = dir.magnitude - attackDistance;
+        float speed = distance > 0 ? dashSpeed : dashSpeed / 3f;
+        robot.CharacterController.Move(dir.normalized * Mathf.MoveTowards(0, distance, speed * Time.deltaTime));
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        if (other.tag == "Hitbox" && !InAction)
-        {
+        if (other.tag != "Hitbox" || IsDead || InCounter) return;
+
+        var bullet = other.GetComponent<Bullet>();
+        TakeDamage(bullet != null ? bullet.Damage : other.GetComponentInParent<MeleeFighter>().AttackDamage);
+
+        if (IsDead)
+            Die();
+        else if (!InAction)
             StartCoroutine(PlayHitReaction());
-        }
+    }
+
+    void TakeDamage(float damage)
+    {
+        Health = Mathf.Max(Health - damage, 0f);
+    }
+
+    void Die()
+    {
+        //攻击到一半也要停下来
+        StopAllCoroutines();
+        DisableAllHitbox();
+        AttackState = AttackStates.Idle;
+
+        //死了之后就一直不能行动
+        InAction = true;
+
+        animator.CrossFade("Death", 0.2f);
+        if (IsRanged) animator.CrossFade("Empty", 0.2f, 2);
+
+        OnDeath?.Invoke();
     }
 
     IEnumerator PlayHitReaction()
@@ -140,7 +213,13 @@ public class MeleeFighter : MonoBehaviour
 
         InCounter = true;
         opponent.Fighter.InCounter = true;
-        opponent.ChangeState(RobotState.Dead);
+
+        //剩下的血不够扣才会直接处决
+        bool isFatal = opponent.Fighter.Health <= counterDamage;
+        if (isFatal)
+            opponent.Fighter.Health = 0f;
+
+        opponent.ChangeState(isFatal ? RobotState.Dead : RobotState.GetHit);
 
         var dispVec = opponent.transform.position - transform.position;
         dispVec.y = 0;
@@ -150,15 +229,23 @@ public class MeleeFighter : MonoBehaviour
         var targetPos = opponent.transform.position - dispVec.normalized * 1f;
 
         animator.CrossFade("CounterAttack", 0.2f);
-        opponent.Animator.CrossFade("CounterAttackVictim", 0.2f);
+        if (isFatal)
+            opponent.Animator.CrossFade("CounterAttackVictim", 0.2f);
         yield return null;
 
         var animState = animator.GetNextAnimatorStateInfo(1);
 
+        bool hasHit = isFatal;
         float timer = 0f;
         while (timer <= animState.length)
         {
             transform.position = Vector3.MoveTowards(transform.position, targetPos, 5 * Time.deltaTime);
+
+            if (!hasHit && timer >= animState.length * counterImpactTime)
+            {
+                hasHit = true;
+                opponent.Fighter.TakeCounterHit(counterDamage);
+            }
 
             yield return null;
 
@@ -169,6 +256,14 @@ public class MeleeFighter : MonoBehaviour
         InCounter = false;
         opponent.Fighter.InCounter = false;
         InAction = false;
+    }
+
+    void TakeCounterHit(float damage)
+    {
+        InCounter = false;
+
+        TakeDamage(damage);
+        StartCoroutine(PlayHitReaction());
     }
 
     void EnableHitbox(AttackData attack)
@@ -190,7 +285,22 @@ public class MeleeFighter : MonoBehaviour
             case AttackHitBox.RightFoot:
                 rightFootCollider.enabled = true;
                 break;
+            case AttackHitBox.Bullet:
+                Shoot(attack);
+                break;
         }
+    }
+
+    void Shoot(AttackData attack)
+    {
+        bool isPlayer = gameObject.layer == LayerMask.NameToLayer("Player");
+
+        //玩家朝准星开枪，敌人朝正前方开枪
+        var dir = isPlayer ? GetComponent<CombatController>().AimPoint - firePoint.position : transform.forward;
+
+        var bullet = Instantiate(attack.BulletPrefab, firePoint.position, Quaternion.LookRotation(dir));
+        bullet.layer = LayerMask.NameToLayer(isPlayer ? "PlayerHitbox" : "EnemyHitbox");
+        bullet.GetComponent<Bullet>().Damage = attack.Damage;
     }
 
     void DisableAllHitbox()
@@ -213,5 +323,21 @@ public class MeleeFighter : MonoBehaviour
 
     public List<AttackData> Attacks => attacks;
 
+    public float AttackDamage => attacks[comboCount].Damage;
+
+    public bool IsRanged => firePoint != null;
+
+    public bool IsShooting => IsRanged && AttackState != AttackStates.Idle;
+
+    public bool IsNearTarget => AttackState != AttackStates.Idle && target != null && !target.Fighter.IsDead
+        && Vector3.Distance(target.transform.position, transform.position) <= attackDistance;
+
     public bool IsCounterable => AttackState == AttackStates.WindUp && comboCount == 0;
+
+    public bool CanCounter(RobotController enemy)
+    {
+        if (enemy == null || InAction || !enemy.Fighter.IsCounterable) return false;
+
+        return Vector3.Distance(enemy.transform.position, transform.position) <= counterDistance;
+    }
 }

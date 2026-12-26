@@ -20,6 +20,12 @@ public class CameraController : MonoBehaviour
     [SerializeField] Vector2 scanOffset = new Vector2(0.8f, 0.5f);
     [SerializeField] float switchSpeed = 30f;
 
+    [Header("Aiming")]
+    [SerializeField] float aimDistance = 1.5f;
+    [SerializeField] Vector2 aimOffset = new Vector2(0.6f, 1.6f);
+    [SerializeField] float aimFov = 45f;
+    [SerializeField] float aimSpeed = 6f;
+
     public bool CursorFree { get; set; }
     public bool ScanZoom { get; private set; }
 
@@ -28,8 +34,15 @@ public class CameraController : MonoBehaviour
     float zoom = 0f;
     Vector3 switchOffset;
 
+    Camera cam;
+    float normalFov;
+    float aimZoom = 0f;
+
     private void Start()
     {
+        cam = GetComponent<Camera>();
+        normalFov = cam.fieldOfView;
+
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
     }
@@ -52,12 +65,20 @@ public class CameraController : MonoBehaviour
         zoom = Mathf.MoveTowards(zoom, ScanZoom ? 1f : 0f, 5f * Time.unscaledDeltaTime);
         switchOffset = Vector3.MoveTowards(switchOffset, Vector3.zero, switchSpeed * Time.unscaledDeltaTime);
 
+        //瞄准的时候镜头拉近
+        bool isAiming = RobotController.Player != null && RobotController.Player.Combat.AimMode;
+        aimZoom = Mathf.MoveTowards(aimZoom, isAiming ? 1f : 0f, aimSpeed * Time.unscaledDeltaTime);
+
+        float currentDistance = Mathf.Lerp(distance, aimDistance, aimZoom);
+        Vector2 currentOffset = Vector2.Lerp(framingOffset, aimOffset, aimZoom);
+        cam.fieldOfView = Mathf.Lerp(normalFov, aimFov, aimZoom);
+
         var targetRotation = Quaternion.Euler(rotationX, rotationY, 0);
 
         //偏移要跟着镜头一起转，不然转身之后就不在右肩了
-        var focusPosition = followTarget.position + switchOffset + PlanarRotation * framingOffset;
+        var focusPosition = followTarget.position + switchOffset + PlanarRotation * currentOffset;
 
-        transform.position = focusPosition - targetRotation * new Vector3(0, 0, distance);
+        transform.position = focusPosition - targetRotation * new Vector3(0, 0, currentDistance);
         transform.rotation = targetRotation;
     }
 
