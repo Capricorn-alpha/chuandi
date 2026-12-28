@@ -14,10 +14,12 @@ public class HackMatrixUI : MonoBehaviour
     [SerializeField] Color pathColor = Color.cyan;
     [SerializeField] Color successColor = Color.green;
     [SerializeField] Color errorColor = Color.red;
+    [SerializeField] Color moduleColor = new Color(1f, 0.55f, 0.1f);
 
     public Color PathColor => pathColor;
     public Color SuccessColor => successColor;
     public Color ErrorColor => errorColor;
+    public Color ModuleColor => moduleColor;
 
     public event Action OnCompleted;
     public event Action OnFailed;

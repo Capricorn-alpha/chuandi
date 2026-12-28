@@ -7,7 +7,8 @@ public enum HackCellType
     Start,
     End,
     Blocked,
-    Error
+    Error,
+    Module
 }
 
 public enum HackStepResult
@@ -26,6 +27,10 @@ public class HackMatrix
 
     public List<Vector2Int> Path { get; private set; } = new List<Vector2Int>();
     public bool IsComplete { get; private set; }
+
+    //路径有没有经过自爆模块
+    public bool HasPassedModule => Path.Exists(pos => GetCell(pos) == HackCellType.Module);
+
     HackCellType[,] cells;
 
     public HackMatrix(HackPuzzleData puzzle)
@@ -57,6 +62,7 @@ public class HackMatrix
             case 'E': return HackCellType.End;
             case 'X': return HackCellType.Error;
             case '#': return HackCellType.Blocked;
+            case 'B': return HackCellType.Module;
             default: return HackCellType.Empty;
         }
     }

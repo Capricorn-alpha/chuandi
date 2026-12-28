@@ -7,12 +7,14 @@ public class AutoDoor : MonoBehaviour
     [SerializeField] float openSpeed = 3f;
 
     Collider zone;
+    Vector3 closedPosition;
     Vector3 openPosition;
     bool isOpen;
 
     private void Awake()
     {
         zone = GetComponent<Collider>();
+        closedPosition = door.position;
         openPosition = door.position + Vector3.up * openHeight;
     }
 
@@ -23,7 +25,18 @@ public class AutoDoor : MonoBehaviour
         if (zone.bounds.Contains(RobotController.Player.ChestPosition))
             isOpen = true;
 
-        if (isOpen)
-            door.position = Vector3.MoveTowards(door.position, openPosition, openSpeed * Time.deltaTime);
+        var targetPosition = isOpen ? openPosition : closedPosition;
+        door.position = Vector3.MoveTowards(door.position, targetPosition, openSpeed * Time.deltaTime);
+    }
+
+    public void Open()
+    {
+        isOpen = true;
+    }
+
+    //关上之后再走到门口还会打开
+    public void Close()
+    {
+        isOpen = false;
     }
 }

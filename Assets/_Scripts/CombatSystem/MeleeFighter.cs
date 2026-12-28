@@ -66,6 +66,9 @@ public class MeleeFighter : MonoBehaviour
     public bool InCounter { get; set; } = false;
     public void TryToAttack(RobotController enemy = null)
     {
+        //无人机没有招式
+        if (attacks.Count == 0) return;
+
         target = enemy;
 
         if (!InAction)
@@ -158,14 +161,22 @@ public class MeleeFighter : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.tag != "Hitbox" || IsDead || InCounter) return;
+        if (other.tag != "Hitbox") return;
 
         var bullet = other.GetComponent<Bullet>();
-        TakeDamage(bullet != null ? bullet.Damage : other.GetComponentInParent<MeleeFighter>().AttackDamage);
+        Hit(bullet != null ? bullet.Damage : other.GetComponentInParent<MeleeFighter>().AttackDamage);
+    }
+
+    //剑、子弹和爆炸都从这里扣血，机枪的子弹太密，不播放受击动作，不然会一直动不了
+    public void Hit(float damage, bool playReaction = true)
+    {
+        if (IsDead || InCounter) return;
+
+        TakeDamage(damage);
 
         if (IsDead)
             Die();
-        else if (!InAction)
+        else if (playReaction && !InAction)
             StartCoroutine(PlayHitReaction());
     }
 
@@ -188,6 +199,16 @@ public class MeleeFighter : MonoBehaviour
         if (IsRanged) animator.CrossFade("Empty", 0.2f, 2);
 
         OnDeath?.Invoke();
+    }
+
+    //修好之后可以重新使用
+    public void Repair()
+    {
+        Health = robot.Class.MaxHealth;
+        InAction = false;
+        InCounter = false;
+
+        animator.Rebind();
     }
 
     IEnumerator PlayHitReaction()
@@ -336,7 +357,7 @@ public class MeleeFighter : MonoBehaviour
 
     public bool CanCounter(RobotController enemy)
     {
-        if (enemy == null || InAction || !enemy.Fighter.IsCounterable) return false;
+        if (enemy == null || InAction || attacks.Count == 0 || !enemy.Fighter.IsCounterable) return false;
 
         return Vector3.Distance(enemy.transform.position, transform.position) <= counterDistance;
     }

@@ -41,7 +41,7 @@ public class HackHud : MonoBehaviour
         hintText.color = color;
     }
 
-    public void UpdateTags(List<RobotController> robots, RobotController candidate, Camera cam)
+    public void UpdateTags(List<Hackable> robots, Hackable candidate, Camera cam)
     {
         while (tags.Count < robots.Count)
             tags.Add(Instantiate(tagPrefab, transform));

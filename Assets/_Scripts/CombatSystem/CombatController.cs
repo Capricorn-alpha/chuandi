@@ -121,6 +121,9 @@ public class CombatController : MonoBehaviour
 
     private void OnAnimatorMove()
     {
+        //关机的身体和挂在绳子上的身体不用跟着动画移动
+        if (robot.IsShutDown || robot.IsHanging) return;
+
         if(!meleeFighter.InCounter && !meleeFighter.IsNearTarget)
         {
             if (robot.CharacterController.enabled)

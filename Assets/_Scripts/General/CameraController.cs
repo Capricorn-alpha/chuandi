@@ -26,8 +26,24 @@ public class CameraController : MonoBehaviour
     [SerializeField] float aimFov = 45f;
     [SerializeField] float aimSpeed = 6f;
 
+    [Header("Boss")]
+    [SerializeField] float bossDistance = 6.5f;
+    [SerializeField] Vector2 bossOffset = new Vector2(1.6f, 2f);
+
+    [Header("Machine")]
+    [SerializeField] float machineDistance = 2.5f;
+    [SerializeField] Vector2 machineOffset = new Vector2(0f, 0.8f);
+
     public bool CursorFree { get; set; }
     public bool ScanZoom { get; private set; }
+
+    //意识在Boss身体里，镜头要拉远才拍得全
+    public bool BossView { get; set; }
+
+    //意识在炮台或者火箭里
+    public bool MachineView { get; set; }
+
+    public Transform FollowTarget => followTarget;
 
     float rotationX;
     float rotationY;
@@ -37,6 +53,8 @@ public class CameraController : MonoBehaviour
     Camera cam;
     float normalFov;
     float aimZoom = 0f;
+    float bossZoom = 0f;
+    float machineZoom = 0f;
 
     private void Start()
     {
@@ -73,6 +91,14 @@ public class CameraController : MonoBehaviour
         Vector2 currentOffset = Vector2.Lerp(framingOffset, aimOffset, aimZoom);
         cam.fieldOfView = Mathf.Lerp(normalFov, aimFov, aimZoom);
 
+        bossZoom = Mathf.MoveTowards(bossZoom, BossView ? 1f : 0f, aimSpeed * Time.unscaledDeltaTime);
+        currentDistance = Mathf.Lerp(currentDistance, bossDistance, bossZoom);
+        currentOffset = Vector2.Lerp(currentOffset, bossOffset, bossZoom);
+
+        machineZoom = Mathf.MoveTowards(machineZoom, MachineView ? 1f : 0f, aimSpeed * Time.unscaledDeltaTime);
+        currentDistance = Mathf.Lerp(currentDistance, machineDistance, machineZoom);
+        currentOffset = Vector2.Lerp(currentOffset, machineOffset, machineZoom);
+
         var targetRotation = Quaternion.Euler(rotationX, rotationY, 0);
 
         //偏移要跟着镜头一起转，不然转身之后就不在右肩了
@@ -86,6 +112,19 @@ public class CameraController : MonoBehaviour
     {
         switchOffset += followTarget.position - target.position;
         followTarget = target;
+    }
+
+    //直接切到现在的目标，不用飞过去
+    public void SkipSwitch()
+    {
+        switchOffset = Vector3.zero;
+    }
+
+    //把镜头转到指定的方向
+    public void SetRotation(Quaternion rotation)
+    {
+        rotationX = 0f;
+        rotationY = rotation.eulerAngles.y;
     }
 
     public Quaternion PlanarRotation => Quaternion.Euler(0, rotationY, 0);

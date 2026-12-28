@@ -14,12 +14,15 @@ public enum RobotState
     Dead,
     GetHit
 }
-public class RobotController : MonoBehaviour
+public class RobotController : Hackable
 {
     // 玩家现在控制的机器人
     public static RobotController Player { get; private set; }
 
     public static List<RobotController> All { get; private set; } = new List<RobotController>();
+
+    // 玩家用过的身体，被打坏之后意识会回到上一具
+    static List<RobotController> usedBodies = new List<RobotController>();
 
     [SerializeField] RobotData robotData;
     [SerializeField] bool startAsPlayer = false;
@@ -29,7 +32,7 @@ public class RobotController : MonoBehaviour
     [SerializeField] Vector3 groundCheckOffset;
     [SerializeField] LayerMask groundLayer;
 
-    public RobotData Class => robotData;
+    public override RobotData Class => robotData;
     public float Fov => robotData.Fov;
 
     public List<MeleeFighter> TargetsInRange { get; private set; } = new List<MeleeFighter>();
@@ -56,12 +59,19 @@ public class RobotController : MonoBehaviour
     // 扫描和骇入的时候关掉鼠标左键的攻击输入，避免误操作
     public bool InputEnabled { get; set; } = true;
 
+    // 挂在绳子上的时候，由绳子来移动身体
+    public bool IsHanging { get; private set; }
+
     bool isGrounded;
 
     float ySpeed;
     Quaternion targetRotation;
 
     float hackCooldownTimer;
+
+    // 第一次被骇入时的位置
+    Vector3 hackedPosition;
+    Quaternion hackedRotation;
 
     CameraController cameraController;
 
@@ -87,7 +97,11 @@ public class RobotController : MonoBehaviour
         StateMachine = new StateMachine<RobotController>(this);
 
         if (startAsPlayer)
+        {
             Player = this;
+            usedBodies.Clear();
+            AddUsedBody(this);
+        }
     }
 
     private void OnEnable()
@@ -144,7 +158,7 @@ public class RobotController : MonoBehaviour
     {
         if (IsPlayer)
         {
-            StartCoroutine(Restart());
+            StartCoroutine(ReturnToLastBody());
             return;
         }
 
@@ -154,19 +168,92 @@ public class RobotController : MonoBehaviour
         CharacterController.enabled = false;
     }
 
-    // 玩家死了之后等一会重新开始关卡
-    IEnumerator Restart()
+    // 玩家的身体被打坏之后等一会，意识回到上一具身体
+    IEnumerator ReturnToLastBody()
     {
         yield return new WaitForSecondsRealtime(restartDelay);
 
         // 死之前已经骇入成功的话，还可以传递到新的身体里
-        if (IsPlayer)
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        if (!IsPlayer) yield break;
+
+        // Boss战里死了，从门前的存档点重新打
+        if (BossController.i != null && BossController.i.InFight)
+        {
+            Restart();
+            yield break;
+        }
+
+        usedBodies.Remove(this);
+        var lastBody = usedBodies.FindLast(body => body != null && !body.Fighter.IsDead);
+
+        // 没有别的身体了，只能重新开始
+        if (lastBody == null)
+        {
+            Restart();
+            yield break;
+        }
+
+        TransferPlayer(lastBody);
+        Repair();
+    }
+
+    // 碰过存档点的话，加载完会回到存档点
+    void Restart()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // 坏掉的身体修好，放回被骇入时的位置，玩家可以再来一次
+    void Repair()
+    {
+        MoveTo(hackedPosition, hackedRotation);
+        Fighter.Repair();
+    }
+
+    // CharacterController开着的时候不能直接改位置
+    public void MoveTo(Vector3 position, Quaternion rotation)
+    {
+        CharacterController.enabled = false;
+        transform.SetPositionAndRotation(position, rotation);
+        CharacterController.enabled = true;
+
+        targetRotation = rotation;
+    }
+
+    public void Hang(bool hanging)
+    {
+        IsHanging = hanging;
+        InputEnabled = !hanging;
+
+        // 松手之后从静止开始往下落
+        ySpeed = 0f;
+        targetRotation = transform.rotation;
+    }
+
+    static void AddUsedBody(RobotController body)
+    {
+        // 回到用过的身体，只去掉它后面的记录
+        int index = usedBodies.IndexOf(body);
+        if (index >= 0)
+        {
+            usedBodies.RemoveRange(index + 1, usedBodies.Count - index - 1);
+            return;
+        }
+
+        body.hackedPosition = body.transform.position;
+        body.hackedRotation = body.transform.rotation;
+        usedBodies.Add(body);
     }
 
     // 这部分的作用是原来PlayerController里的
     void PlayerUpdate()
     {
+        if (IsHanging)
+        {
+            Animator.SetFloat("forwardSpeed", 0f, 0.2f, Time.deltaTime);
+            return;
+        }
+
         if (Fighter.InAction && !Fighter.IsShooting)
         {
             Animator.SetFloat("forwardSpeed", 0f);
@@ -285,6 +372,7 @@ public class RobotController : MonoBehaviour
             prev.Shutdown();
 
         Player = target;
+        AddUsedBody(target);
         target.EnterPlayerControl();
 
         foreach (var robot in All)
@@ -378,13 +466,19 @@ public class RobotController : MonoBehaviour
     }
 
     //骇入部分
-    public bool CanBeHacked => robotData.Hackable && !IsPlayer && !Fighter.IsDead;
-    public bool HackOnCooldown => hackCooldownTimer > 0;
+    //意识在炮台或者Boss里的时候，留在原地的身体也能骇入，不然回不去
+    bool IsMindAway => Machine.Current != null || (BossController.i != null && BossController.i.State == BossState.Hacked);
 
-    public Vector3 TagPosition => transform.position + Vector3.up * 2.2f;
-    public Vector3 ChestPosition => transform.position + Vector3.up * 1.2f;
+    public override bool CanBeHacked => robotData.Hackable && (!IsPlayer || IsMindAway) && !Fighter.IsDead;
+    public override bool HackOnCooldown => hackCooldownTimer > 0;
 
-    public void StartHackCooldown(float seconds)
+    //从炮台里往下看，自己的身体可能就在墙脚
+    public override float ExtraSelectAngle => IsPlayer ? 20f : 0f;
+
+    public override Vector3 TagPosition => transform.position + Vector3.up * 2.2f;
+    public override Vector3 ChestPosition => transform.position + Vector3.up * 1.2f;
+
+    public override void StartHackCooldown(float seconds)
     {
         hackCooldownTimer = seconds;
     }

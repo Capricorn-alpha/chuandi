@@ -8,6 +8,13 @@ public class CameraCollision : MonoBehaviour
     [SerializeField] float headHeight = 1.5f;
     [SerializeField] float radius = 0.15f;
 
+    CameraController cameraController;
+
+    private void Awake()
+    {
+        cameraController = GetComponent<CameraController>();
+    }
+
     //等CameraController移动完再修正
     private void LateUpdate()
     {
@@ -15,7 +22,7 @@ public class CameraCollision : MonoBehaviour
 
         //小机器人按自己的高度算
         float height = Mathf.Min(headHeight, RobotController.Player.CharacterController.height * 0.8f);
-        Vector3 head = RobotController.Player.transform.position + Vector3.up * height;
+        Vector3 head = cameraController.FollowTarget.position + Vector3.up * height;
 
         //头顶有天花板就压低镜头
         if (Physics.SphereCast(head, radius, Vector3.up, out RaycastHit roof, 3f, obstacleMask))

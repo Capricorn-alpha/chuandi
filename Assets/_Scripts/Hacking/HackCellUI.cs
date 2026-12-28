@@ -7,7 +7,7 @@ public class HackCellUI : MonoBehaviour, IPointerEnterHandler, IPointerDownHandl
     [SerializeField] Image fill;
     [SerializeField] Image icon;
 
-    //顺序和HackCellType一样：空、起点、终点、障碍、错误
+    //顺序和HackCellType一样：空、起点、终点、障碍、错误、模块
     [SerializeField] Sprite[] icons;
 
     HackMatrixUI matrixUI;
@@ -24,6 +24,7 @@ public class HackCellUI : MonoBehaviour, IPointerEnterHandler, IPointerDownHandl
         if (type == HackCellType.End) icon.color = matrixUI.SuccessColor;
         else if (type == HackCellType.Error) icon.color = matrixUI.ErrorColor;
         else if (type == HackCellType.Blocked) icon.color = Color.gray;
+        else if (type == HackCellType.Module) icon.color = matrixUI.ModuleColor;
         else icon.color = matrixUI.PathColor;
     }
 

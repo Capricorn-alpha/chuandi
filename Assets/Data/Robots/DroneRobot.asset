@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5176f238184c4ab4694aefbfb6ee22c0, type: 3}
+  m_Name: DroneRobot
+  m_EditorClassIdentifier: Assembly-CSharp::RobotData
+  <MoveSpeed>k__BackingField: 5
+  <RotationSpeed>k__BackingField: 500
+  <Fov>k__BackingField: 180
+  <MaxHealth>k__BackingField: 60
+  <Hackable>k__BackingField: 1
+  <TimeLimit>k__BackingField: 12
+  <Puzzles>k__BackingField:
+  - {fileID: 11400000, guid: 4015b1c0e93dfa14bac4487019b72f64, type: 2}
+  - {fileID: 11400000, guid: 958c280f6808b764cb61d86b7d726bc8, type: 2}
